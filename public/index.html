@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student &amp; Course Management - Backend API Demo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Student &amp; Course Management</h1>
+        <p class="subtitle">Hệ thống quản lý Sinh viên, Khóa học &amp; Đăng ký môn học (Quan hệ N-N, SQL JOIN &amp; GROUP BY)</p>
+      </div>
+    </header>
+
+    <div id="alert-box" class="alert hidden"></div>
+
+    <!-- Thống kê tổng quan -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Tổng Sinh viên</span>
+        <strong id="ov-students" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tổng Khóa học</span>
+        <strong id="ov-courses" class="stat-value text-info">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Lượt Đăng ký</span>
+        <strong id="ov-enrollments" class="stat-value text-warning">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Điểm Trung bình</span>
+        <strong id="ov-avg" class="stat-value text-success">--</strong>
+      </div>
+    </section>
+
+    <!-- Tabs điều hướng -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="stats">Thống kê Khóa học</button>
+      <button class="tab" data-tab="students">Sinh viên</button>
+      <button class="tab" data-tab="courses">Khóa học</button>
+      <button class="tab" data-tab="enrollments">Đăng ký môn học (N-N)</button>
+    </nav>
+
+    <!-- TAB 1: THỐNG KÊ -->
+    <section id="panel-stats" class="card panel">
+      <h2>Thống kê sĩ số &amp; điểm trung bình theo từng khóa học</h2>
+      <p class="hint">Sử dụng SQL <code>LEFT JOIN</code> + <code>GROUP BY</code> để hiển thị cả những khóa học chưa có sinh viên đăng ký.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã môn</th>
+              <th>Tên khóa học</th>
+              <th>Giảng viên</th>
+              <th>Tín chỉ</th>
+              <th>Sĩ số</th>
+              <th>Tỷ lệ lấp đầy</th>
+              <th>Điểm TB</th>
+            </tr>
+          </thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: SINH VIÊN -->
+    <section id="panel-students" class="card panel hidden">
+      <h2>Thêm Sinh viên mới</h2>
+      <form id="student-form" class="inline-form">
+        <input type="text" id="st-code" placeholder="Mã SV (VD: SV2024001)" required />
+        <input type="text" id="st-name" placeholder="Họ và tên" required />
+        <input type="email" id="st-email" placeholder="Email" required />
+        <input type="text" id="st-major" placeholder="Ngành học" value="Công nghệ Thông tin" required />
+        <input type="number" id="st-year" placeholder="Khóa" value="2024" min="2018" max="2030" />
+        <button type="submit" class="btn btn-primary">+ Thêm SV</button>
+      </form>
+
+      <div class="toolbar">
+        <h2>Danh sách Sinh viên</h2>
+        <input type="text" id="st-search" placeholder="Tìm theo MSSV, tên, email..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>MSSV</th>
+              <th>Họ tên</th>
+              <th>Email</th>
+              <th>Ngành</th>
+              <th>Khóa</th>
+              <th>Số môn ĐK</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+      <div id="students-pagination" class="pagination"></div>
+    </section>
+
+    <!-- TAB 3: KHÓA HỌC -->
+    <section id="panel-courses" class="card panel hidden">
+      <h2>Thêm Khóa học mới</h2>
+      <form id="course-form" class="inline-form">
+        <input type="text" id="cr-code" placeholder="Mã môn (VD: IT306)" required />
+        <input type="text" id="cr-title" placeholder="Tên khóa học" required />
+        <input type="text" id="cr-instructor" placeholder="Giảng viên" required />
+        <input type="number" id="cr-credits" placeholder="Tín chỉ" value="3" min="1" max="10" />
+        <input type="number" id="cr-max" placeholder="Sĩ số tối đa" value="40" min="1" />
+        <button type="submit" class="btn btn-primary">+ Thêm khóa</button>
+      </form>
+
+      <div class="toolbar">
+        <h2>Danh sách Khóa học</h2>
+        <input type="text" id="cr-search" placeholder="Tìm theo mã môn, tên, giảng viên..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã môn</th>
+              <th>Tên khóa học</th>
+              <th>Giảng viên</th>
+              <th>Tín chỉ</th>
+              <th>Sĩ số</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="courses-tbody"></tbody>
+        </table>
+      </div>
+      <div id="courses-pagination" class="pagination"></div>
+    </section>
+
+    <!-- TAB 4: ĐĂNG KÝ MÔN HỌC (N-N) -->
+    <section id="panel-enrollments" class="card panel hidden">
+      <h2>Đăng ký môn học cho Sinh viên</h2>
+      <form id="enrollment-form" class="inline-form">
+        <select id="en-student" required></select>
+        <select id="en-course" required></select>
+        <button type="submit" class="btn btn-primary">Đăng ký môn</button>
+      </form>
+
+      <div class="toolbar">
+        <h2>Danh sách Đăng ký học phần</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sinh viên</th>
+              <th>Khóa học</th>
+              <th>Điểm (0-10)</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="enrollments-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
